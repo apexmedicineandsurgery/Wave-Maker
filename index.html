@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave Shaper</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100">
+
+    <div class="container mx-auto max-w-4xl p-4 md:p-8">
+        <div class="bg-gray-800 shadow-2xl rounded-lg p-6 md:p-8">
+            
+            <!-- Header -->
+            <h1 class="text-3xl font-bold text-cyan-400 mb-2">Wave Shaper</h1>
+            <p class="text-lg text-gray-300 mb-6">
+                See how simple sine waves add up. Use the sliders to control the properties of each wave and observe the <span class="font-bold text-green-400">Resultant Wave</span>.
+            </p>
+
+            <!-- Canvas for drawing waves -->
+            <canvas id="waveCanvas" class="w-full h-[400px] bg-gray-900 rounded-lg shadow-inner mb-6"></canvas>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap justify-center gap-4 sm:gap-6 mb-6">
+                <div class="flex items-center">
+                    <div class="w-4 h-4 rounded-full bg-blue-500 mr-2 border-2 border-blue-300"></div>
+                    <span class="text-sm">Wave 1</span>
+                </div>
+                <div id="wave2Legend" class="flex items-center hidden">
+                    <div class="w-4 h-4 rounded-full bg-red-500 mr-2 border-2 border-red-300"></div>
+                    <span class="text-sm">Wave 2</span>
+                </div>
+                <div id="resultLegend" class="flex items-center hidden">
+                    <div class="w-4 h-1 rounded-full bg-green-400 mr-2"></div>
+                    <span class="text-sm font-bold">Resultant Wave</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                
+                <!-- Wave 1 Controls -->
+                <div class="bg-gray-700 p-4 rounded-lg shadow-md border border-gray-600">
+                    <h3 class="text-xl font-semibold mb-4 text-blue-400">Wave 1 (Blue)</h3>
+                    
+                    <!-- Amplitude 1 -->
+                    <div class="mb-4">
+                        <label for="amplitude1" class="block text-sm font-medium text-gray-300 mb-1">Amplitude: <span id="amplitude1Value" class="font-bold text-white">100</span></label>
+                        <input type="range" id="amplitude1" min="0" max="150" value="100" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+                    
+                    <!-- Frequency 1 -->
+                    <div>
+                        <label for="frequency1" class="block text-sm font-medium text-gray-300 mb-1">Frequency: <span id="frequency1Value" class="font-bold text-white">2.0</span></label>
+                        <input type="range" id="frequency1" min="1" max="10" value="2" step="0.1" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+                </div>
+
+                <!-- Wave 2 Controls -->
+                <div id="wave2Controls" class="bg-gray-700 p-4 rounded-lg shadow-md border border-gray-600 hidden">
+                    <h3 class="text-xl font-semibold mb-4 text-red-400">Wave 2 (Red)</h3>
+                    
+                    <!-- Amplitude 2 -->
+                    <div class="mb-4">
+                        <label for="amplitude2" class="block text-sm font-medium text-gray-300 mb-1">Amplitude: <span id="amplitude2Value" class="font-bold text-white">100</span></label>
+                        <input type="range" id="amplitude2" min="0" max="150" value="100" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-red-500">
+                    </div>
+                    
+                    <!-- Frequency 2 -->
+                    <div class="mb-4">
+                        <label for="frequency2" class="block text-sm font-medium text-gray-300 mb-1">Frequency: <span id="frequency2Value" class="font-bold text-white">2.0</span></label>
+                        <input type="range" id="frequency2" min="1" max="10" value="2" step="0.1" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-red-500">
+                    </div>
+
+                    <!-- Phase 2 -->
+                    <div>
+                        <label for="phase2" class="block text-sm font-medium text-gray-300 mb-1">Phase Shift: <span id="phase2Value" class="font-bold text-white">0.00</span></label>
+                        <input type="range" id="phase2" min="0" max="6.283" value="0" step="0.01" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-red-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <button id="addWaveButton" class="w-full py-3 px-6 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-lg shadow-md transition-all duration-200">
+                Add 2nd Wave
+            </button>
+            
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const canvas = document.getElementById('waveCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const amplitude1Slider = document.getElementById('amplitude1');
+            const frequency1Slider = document.getElementById('frequency1');
+            const amplitude2Slider = document.getElementById('amplitude2');
+            const frequency2Slider = document.getElementById('frequency2');
+            const phase2Slider = document.getElementById('phase2');
+
+            const amplitude1Value = document.getElementById('amplitude1Value');
+            const frequency1Value = document.getElementById('frequency1Value');
+            const amplitude2Value = document.getElementById('amplitude2Value');
+            const frequency2Value = document.getElementById('frequency2Value');
+            const phase2Value = document.getElementById('phase2Value');
+
+            const addWaveButton = document.getElementById('addWaveButton');
+            const wave2Controls = document.getElementById('wave2Controls');
+            const wave2Legend = document.getElementById('wave2Legend');
+            const resultLegend = document.getElementById('resultLegend');
+
+            // --- State ---
+            let showWave2 = false;
+            const wave1 = { amplitude: 100, frequency: 2, phase: 0 };
+            const wave2 = { amplitude: 100, frequency: 2, phase: 0 };
+
+            // --- Colors ---
+            const WAVE1_COLOR = '#3b82f6'; // blue-500
+            const WAVE2_COLOR = '#ef4444'; // red-500
+            const RESULT_COLOR = '#22c55e'; // green-500
+            const AXIS_COLOR = '#4b5563'; // gray-600
+
+            // --- Canvas Setup ---
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                // Set CSS height explicitly
+                canvas.style.height = '400px'; 
+                // Get width from parent
+                const rect = canvas.getBoundingClientRect();
+                
+                // Set internal buffer size based on CSS size and DPR
+                canvas.width = rect.width * dpr;
+                canvas.height = 400 * dpr; 
+                
+                // Set CSS width to 100%
+                canvas.style.width = '100%'; 
+
+                // Scale context to draw in CSS pixels
+                ctx.scale(dpr, dpr);
+                
+                draw();
+            }
+
+            // --- Drawing Functions ---
+            function drawWave(wave, color) {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                const midY = h / 2;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                for (let x = 0; x <= w; x++) {
+                    // (x / w) normalizes x to 0-1
+                    // * Math.PI * 2 gives one full cycle across the width
+                    // * wave.frequency scales the number of cycles
+                    // + wave.phase shifts the wave
+                    const angle = (x / w) * Math.PI * 2 * wave.frequency + wave.phase;
+                    
+                    // Math.sin(angle) gives y from -1 to 1
+                    // * wave.amplitude scales the height
+                    // midY - ... inverts for canvas coordinates (y=0 is top)
+                    const y = midY - Math.sin(angle) * wave.amplitude;
+                    
+                    if (x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            function drawResultantWave(color) {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                const midY = h / 2;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 4; // Make it thicker
+                ctx.beginPath();
+
+                for (let x = 0; x <= w; x++) {
+                    const angle1 = (x / w) * Math.PI * 2 * wave1.frequency + wave1.phase;
+                    const y1 = Math.sin(angle1) * wave1.amplitude;
+                    
+                    const angle2 = (x / w) * Math.PI * 2 * wave2.frequency + wave2.phase;
+                    const y2 = Math.sin(angle2) * wave2.amplitude;
+
+                    const resultantY = midY - (y1 + y2);
+                    
+                    if (x === 0) {
+                        ctx.moveTo(x, resultantY);
+                    } else {
+                        ctx.lineTo(x, resultantY);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            function drawAxis() {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                const midY = h / 2;
+
+                ctx.strokeStyle = AXIS_COLOR;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, midY);
+                ctx.lineTo(w, midY);
+                ctx.stroke();
+            }
+
+            // --- Main Draw Loop ---
+            function draw() {
+                // Get canvas dimensions (in CSS pixels)
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+
+                // Clear canvas
+                ctx.clearRect(0, 0, w, h);
+
+                // Update wave properties from sliders
+                wave1.amplitude = parseFloat(amplitude1Slider.value);
+                wave1.frequency = parseFloat(frequency1Slider.value);
+                
+                // Update value labels
+                amplitude1Value.textContent = wave1.amplitude.toFixed(0);
+                frequency1Value.textContent = wave1.frequency.toFixed(1);
+
+                if (showWave2) {
+                    wave2.amplitude = parseFloat(amplitude2Slider.value);
+                    wave2.frequency = parseFloat(frequency2Slider.value);
+                    wave2.phase = parseFloat(phase2Slider.value);
+
+                    amplitude2Value.textContent = wave2.amplitude.toFixed(0);
+                    frequency2Value.textContent = wave2.frequency.toFixed(1);
+                    phase2Value.textContent = wave2.phase.toFixed(2);
+                }
+
+                // Draw components
+                drawAxis();
+                drawWave(wave1, WAVE1_COLOR);
+                if (showWave2) {
+                    drawWave(wave2, WAVE2_COLOR);
+                    drawResultantWave(RESULT_COLOR);
+                }
+            }
+
+            // --- Event Handlers ---
+            function toggleWave2() {
+                showWave2 = !showWave2;
+                
+                wave2Controls.classList.toggle('hidden');
+                wave2Legend.classList.toggle('hidden');
+                resultLegend.classList.toggle('hidden');
+
+                addWaveButton.textContent = showWave2 ? 'Remove 2nd Wave' : 'Add 2nd Wave';
+                addWaveButton.classList.toggle('bg-cyan-600', !showWave2);
+                addWaveButton.classList.toggle('hover:bg-cyan-700', !showWave2);
+                addWaveButton.classList.toggle('bg-red-600', showWave2);
+                addWaveButton.classList.toggle('hover:bg-red-700', showWave2);
+                
+                draw();
+            }
+
+            // --- Initial Setup ---
+            [amplitude1Slider, frequency1Slider, amplitude2Slider, frequency2Slider, phase2Slider].forEach(slider => {
+                slider.addEventListener('input', draw);
+            });
+            
+            addWaveButton.addEventListener('click', toggleWave2);
+            window.addEventListener('resize', resizeCanvas);
+
+            // Initial resize and draw
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>
